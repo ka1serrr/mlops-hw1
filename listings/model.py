@@ -3,6 +3,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder
 
 from .schema import CATEGORICAL, FEATURES, NUMERIC, SEED
@@ -33,3 +34,12 @@ def make_regressor(features, max_leaf_nodes=15):
 def metrics(actual, predicted):
     return {"mae": mean_absolute_error(actual, predicted),
             "rmse": root_mean_squared_error(actual, predicted)}
+
+
+def fit_pipeline(train, max_leaf_nodes=15):
+    features = feature_columns(train)
+    pipeline = Pipeline([
+        ("preprocessor", make_preprocessor(features)),
+        ("regressor", make_regressor(features, max_leaf_nodes=max_leaf_nodes)),
+    ])
+    return pipeline.fit(train[features], train.price)

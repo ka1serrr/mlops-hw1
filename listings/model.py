@@ -40,8 +40,10 @@ def metrics(actual, predicted):
 
 def fit_pipeline(train, max_leaf_nodes=_DEFAULT_MAX_LEAF_NODES):
     features = feature_columns(train)
+
     pipeline = Pipeline([
         ("preprocessor", make_preprocessor(features)),
         ("regressor", make_regressor(features, max_leaf_nodes=max_leaf_nodes)),
     ])
+
     return pipeline.fit(train[features], train.price)

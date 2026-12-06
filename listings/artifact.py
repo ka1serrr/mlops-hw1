@@ -11,8 +11,10 @@ def model_path():
 def save_model(model, path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+
     temp = NamedTemporaryFile(dir=path.parent, delete=False)
     temp_path = Path(temp.name)
+
     try:
         with temp:
             pickle.dump(model, temp, protocol=pickle.HIGHEST_PROTOCOL)

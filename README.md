@@ -22,3 +22,13 @@ jupyter lab 01_training.ipynb
 ## Сохранение модели
 
 Откройте [02_pipeline.ipynb](02_pipeline.ipynb) командой `jupyter lab 02_pipeline.ipynb` в том же окружении и выполните все ячейки. Ноутбук читает данные из S3, обучает sklearn Pipeline и записывает предобработку вместе с бустингом в `artifacts/model.pkl`. Затем он загружает модель с диска и сравнивает её прогнозы с исходными.
+
+## Обучение в Docker
+
+Заполните `.env` ключами курса и запустите из корня репозитория:
+
+```bash
+docker compose up --build --exit-code-from train train
+```
+
+Сервис `train` читает CSV из S3, обучает Pipeline и выводит MAE и RMSE на контрольной выборке. После завершения контейнера модель остаётся в томе `models` по пути `/models/model.pkl`.

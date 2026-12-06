@@ -1,0 +1,5 @@
+**
+!listings/
+!listings/*.py
+!requirements/
+!requirements/*.txt

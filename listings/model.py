@@ -3,9 +3,12 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder
 
 from .schema import CATEGORICAL, FEATURES, NUMERIC, SEED
+
+_DEFAULT_MAX_LEAF_NODES = 15
 
 
 def feature_columns(frame):
@@ -22,7 +25,7 @@ def make_preprocessor(features):
     ], verbose_feature_names_out=False).set_output(transform="pandas")
 
 
-def make_regressor(features, max_leaf_nodes=15):
+def make_regressor(features, max_leaf_nodes=_DEFAULT_MAX_LEAF_NODES):
     return HistGradientBoostingRegressor(
         max_leaf_nodes=max_leaf_nodes, max_iter=100, learning_rate=0.08,
         min_samples_leaf=10, early_stopping=False, random_state=SEED,
@@ -33,3 +36,14 @@ def make_regressor(features, max_leaf_nodes=15):
 def metrics(actual, predicted):
     return {"mae": mean_absolute_error(actual, predicted),
             "rmse": root_mean_squared_error(actual, predicted)}
+
+
+def fit_pipeline(train, max_leaf_nodes=_DEFAULT_MAX_LEAF_NODES):
+    features = feature_columns(train)
+
+    pipeline = Pipeline([
+        ("preprocessor", make_preprocessor(features)),
+        ("regressor", make_regressor(features, max_leaf_nodes=max_leaf_nodes)),
+    ])
+
+    return pipeline.fit(train[features], train.price)

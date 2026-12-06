@@ -1,0 +1,4 @@
+-r train.txt
+jupyterlab==4.4.10
+nbconvert==7.16.6
+ipykernel==6.30.1

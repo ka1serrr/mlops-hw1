@@ -32,3 +32,22 @@ docker compose up --build --exit-code-from train train
 ```
 
 Сервис `train` читает CSV из S3, обучает Pipeline и выводит MAE и RMSE на контрольной выборке. После завершения контейнера модель остаётся в томе `models` по пути `/models/model.pkl`.
+
+## Прогноз через API
+
+Из корня репозитория запустите оба сервиса:
+
+```bash
+docker compose up --build
+```
+
+Когда обучение завершится, FastAPI загрузит модель из общего тома. В другом терминале отправьте [пример объявления](examples/request.json):
+
+```bash
+curl -fsS http://127.0.0.1:8001/predict \
+  -H 'Content-Type: application/json' --data-binary @examples/request.json
+```
+
+Для этого объявления модель вернула `{"prediction":321.8876832176074}`. Это цена в единицах исходного CSV. Схема запроса доступна в [Swagger UI](http://127.0.0.1:8001/docs). Порт на компьютере можно изменить через `API_PORT`. Для остановки выполните `docker compose down`.
+
+Код обучения находится в [listings/train.py](listings/train.py), обработчик запросов в [listings/api.py](listings/api.py). Общий том и порядок запуска заданы в [compose.yaml](compose.yaml).

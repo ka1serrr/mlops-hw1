@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from listings.artifact import load_model, save_model
 from listings.model import fit_pipeline
@@ -13,12 +14,16 @@ def test_pipeline_handles_missing_values_and_unknown_categories(listings):
     })
 
     transformed = model.named_steps["preprocessor"].transform(incoming)
-    assert transformed.loc[0, "accommodates"] == listings.accommodates.median()
-    assert pd.isna(transformed.loc[0, "room_type"])
+    if transformed.loc[0, "accommodates"] != listings.accommodates.median():
+        pytest.fail("Пропуск в accommodates должен заменяться медианой")
+    if not pd.isna(transformed.loc[0, "room_type"]):
+        pytest.fail("Для неизвестного типа комнаты ожидали NaN")
 
     predictions = model.predict(incoming)
-    assert len(predictions) == len(incoming)
-    assert np.isfinite(predictions).all()
+    if len(predictions) != len(incoming):
+        pytest.fail(f"На {len(incoming)} строк получили {len(predictions)} прогнозов")
+    if not np.isfinite(predictions).all():
+        pytest.fail(f"В прогнозах есть NaN или бесконечность {predictions}")
 
 
 def test_pickle_roundtrip_preserves_predictions(tmp_path, listings):
@@ -29,4 +34,5 @@ def test_pickle_roundtrip_preserves_predictions(tmp_path, listings):
     save_model(model, path)
     restored = load_model(path)
 
-    np.testing.assert_array_equal(restored.predict(features), model.predict(features))
+    if not np.array_equal(restored.predict(features), model.predict(features), equal_nan=True):
+        pytest.fail("После загрузки модели из файла изменились прогнозы")

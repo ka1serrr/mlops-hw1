@@ -1,7 +1,8 @@
 from io import BytesIO
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pandas as pd
+import pytest
 
 from listings.data import load_listings, split_listings
 
@@ -22,10 +23,15 @@ def test_s3_preserves_first_row_and_cleans_price(monkeypatch, tmp_path):
         client.get_object.return_value = {"Body": BytesIO(csv.encode())}
         frame = load_listings()
 
-    client.get_object.assert_called_once_with(Bucket="test-bucket", Key="prepared/test.csv")
-    assert factory.call_args.kwargs["endpoint_url"] == "http://storage:9000"
-    assert frame["price"].tolist() == [1250.5]
-    assert frame["listing_id"].tolist() == ["a"]
+    expected = call(Bucket="test-bucket", Key="prepared/test.csv")
+    if client.get_object.call_args_list != [expected]:
+        pytest.fail(f"Неверные запросы к S3 {client.get_object.call_args_list}")
+    if factory.call_args.kwargs["endpoint_url"] != "http://storage:9000":
+        pytest.fail("Клиент S3 не использовал адрес из S3_ENDPOINT_URL")
+
+    rows = frame[["listing_id", "price"]].values.tolist()
+    if rows != [["a", 1250.5]]:
+        pytest.fail(f"После очистки CSV ожидали одно объявление a с ценой 1250.50, получили {rows}")
 
 
 def test_split_keeps_test_listings_out_of_earlier_snapshots():
@@ -37,7 +43,15 @@ def test_split_keeps_test_listings_out_of_earlier_snapshots():
 
     train, test = split_listings(data)
 
-    assert test.snapshot_date.min() == data.snapshot_date.max()
-    assert train.snapshot_date.max() < test.snapshot_date.min()
-    assert set(train.listing_id).isdisjoint(test.listing_id)
-    pd.testing.assert_frame_equal(test, split_listings(data)[1])
+    if test.snapshot_date.min() != data.snapshot_date.max():
+        pytest.fail("В контрольную выборку попали объявления из старых снимков")
+    if train.snapshot_date.max() >= test.snapshot_date.min():
+        pytest.fail("Обучающие снимки должны быть старше контрольного")
+
+    overlap = set(train.listing_id) & set(test.listing_id)
+    if overlap:
+        pytest.fail(f"В обе выборки попали объявления {overlap}")
+
+    _, repeated = split_listings(data)
+    if not test.equals(repeated):
+        pytest.fail("При повторном разбиении изменилась контрольная выборка")

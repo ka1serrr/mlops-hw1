@@ -23,6 +23,7 @@ def read_predictions(source):
 
 def upload(label, example, description):
     file = st.file_uploader(f"{label} выборка", type="csv")
+
     if file is None:
         st.caption(f"Пример · {description}")
         file = EXAMPLES / example
@@ -43,8 +44,10 @@ def main():
     st.write("Загрузите CSV со столбцом `prediction` или сравните два примера из контрольной выборки.")
 
     left, right = st.columns(2)
+
     with left:
         baseline = upload("Базовая", "baseline.csv", "до двух гостей")
+
     with right:
         current = upload("Новая", "current.csv", "от трёх гостей")
 
@@ -52,6 +55,7 @@ def main():
         return
 
     samples = {"Базовая": baseline, "Новая": current}
+
     summary = pd.DataFrame([
         {
             "Выборка": label,
@@ -63,6 +67,7 @@ def main():
         }
         for label, values in samples.items()
     ])
+
     st.dataframe(summary.round(2), hide_index=True, width="stretch")
 
     st.subheader("Распределение цен")
@@ -70,12 +75,15 @@ def main():
 
     edges = np.histogram_bin_edges(pd.concat(samples.values()), bins=20)
     bins = []
+
     for label, values in samples.items():
         counts, _ = np.histogram(values, bins=edges)
+
         for low, high, count in zip(edges[:-1], edges[1:], counts):
             bins.append({"Выборка": label, "От": low, "До": high, "Доля": count / len(values)})
 
     colors = alt.Color("Выборка:N", scale=alt.Scale(domain=list(samples), range=["#006f70", "#bf5326"]))
+
     histogram = alt.Chart(pd.DataFrame(bins)).mark_bar(opacity=0.55).encode(
         x=alt.X("От:Q", bin="binned", title="Прогноз цены"),
         x2="До:Q",
@@ -88,6 +96,7 @@ def main():
             alt.Tooltip("Доля:Q", format=".1%"),
         ],
     )
+
     st.altair_chart(histogram, width="stretch")
 
     st.subheader("Цены по процентилям")
@@ -98,12 +107,14 @@ def main():
         for label, values in samples.items()
         for q in PERCENTILES
     ])
+
     curve = alt.Chart(quantiles).mark_line(point=True).encode(
         x=alt.X("Процентиль:Q", axis=alt.Axis(values=PERCENTILES)),
         y=alt.Y("Цена:Q", title="Прогноз цены"),
         color=colors,
         tooltip=["Выборка:N", "Процентиль:Q", alt.Tooltip("Цена:Q", format=".2f")],
     )
+
     st.altair_chart(curve, width="stretch")
 
 

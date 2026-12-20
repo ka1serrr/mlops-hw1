@@ -7,6 +7,7 @@ from .model import fit_pipeline, metrics
 
 def main():
     train, test = split_listings(load_listings())
+
     model = fit_pipeline(train)
 
     predictions = model.predict(test[model.feature_names_in_])

@@ -18,14 +18,17 @@ def test_s3_preserves_first_row_and_cleans_price(monkeypatch, tmp_path):
         'a,2026-03-01,"$1,250.50",Entire home,2\n'
         'b,2026-03-01,,Private room,1\n'
     )
+
     with patch("listings.data.boto3.client") as factory:
         client = factory.return_value
         client.get_object.return_value = {"Body": BytesIO(csv.encode())}
+
         frame = load_listings()
 
     expected = call(Bucket="test-bucket", Key="prepared/test.csv")
     if client.get_object.call_args_list != [expected]:
         pytest.fail(f"Неверные запросы к S3 {client.get_object.call_args_list}")
+
     if factory.call_args.kwargs["endpoint_url"] != "http://storage:9000":
         pytest.fail("Клиент S3 не использовал адрес из S3_ENDPOINT_URL")
 
@@ -45,6 +48,7 @@ def test_split_keeps_test_listings_out_of_earlier_snapshots():
 
     if test.snapshot_date.min() != data.snapshot_date.max():
         pytest.fail("В контрольную выборку попали объявления из старых снимков")
+
     if train.snapshot_date.max() >= test.snapshot_date.min():
         pytest.fail("Обучающие снимки должны быть старше контрольного")
 

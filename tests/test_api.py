@@ -9,6 +9,7 @@ from listings.model import fit_pipeline
 
 def test_predict_uses_saved_pipeline_and_validates_input(tmp_path, monkeypatch, listings):
     model = fit_pipeline(listings)
+
     path = tmp_path / "model.pkl"
     save_model(model, path)
     monkeypatch.setenv("MODEL_PATH", str(path))
@@ -18,6 +19,7 @@ def test_predict_uses_saved_pipeline_and_validates_input(tmp_path, monkeypatch, 
 
     with TestClient(app) as client:
         response = client.post("/predict", json=listing)
+
         if response.status_code != 200:
             pytest.fail(f"API вернул {response.status_code} для {listing}")
 
@@ -31,6 +33,7 @@ def test_predict_uses_saved_pipeline_and_validates_input(tmp_path, monkeypatch, 
             ({"accommodates": -1}, 422),
             ({"price": 100}, 422),
         ]
+
         for payload, status in cases:
             response = client.post("/predict", json=payload)
             if response.status_code != status:

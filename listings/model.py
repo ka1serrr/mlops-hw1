@@ -19,6 +19,7 @@ def make_preprocessor(features):
     return ColumnTransformer([
         ("numeric", SimpleImputer(strategy="median", keep_empty_features=True),
          [name for name in NUMERIC if name in features]),
+
         ("category", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan,
                                     max_categories=64, dtype=float),
          [name for name in CATEGORICAL if name in features]),

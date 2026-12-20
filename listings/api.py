@@ -15,8 +15,10 @@ class Listing(BaseModel):
     beds: float | None = Field(default=None, ge=0)
     bathrooms: float | None = Field(default=None, ge=0)
     minimum_nights: int | None = Field(default=None, ge=0)
+
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+
     room_type: str | None = Field(default=None, min_length=1)
     property_type: str | None = Field(default=None, min_length=1)
     neighbourhood_cleansed: str | None = Field(default=None, min_length=1)
@@ -44,8 +46,10 @@ def health():
 def predict(listing: Listing) -> Prediction:
     model = app.state.model
     values = listing.model_dump(exclude_none=True)
+
     if values.keys().isdisjoint(model.feature_names_in_):
         raise HTTPException(422, "Передайте хотя бы один обучающий признак")
 
     frame = pd.DataFrame([values], columns=model.feature_names_in_, dtype=object)
+
     return Prediction(prediction=float(model.predict(frame)[0]))

@@ -25,9 +25,11 @@ def prepare_listings(frame):
 
     price = frame["price"].astype("string").str.replace(r"[$,\s]", "", regex=True)
     frame["price"] = pd.to_numeric(price, errors="coerce")
+
     frame["snapshot_date"] = pd.to_datetime(
         frame["snapshot_date"], errors="coerce", utc=True, format="mixed"
     ).dt.normalize()
+
     frame["listing_id"] = frame["listing_id"].astype("string").str.strip().replace("", pd.NA)
 
     for name in set(NUMERIC).intersection(features):
@@ -40,6 +42,7 @@ def prepare_listings(frame):
     frame = frame.dropna(subset=["listing_id", "snapshot_date", "price"]).dropna(
         subset=features, how="all"
     )
+
     frame = frame.loc[np.isfinite(frame.price) & (frame.price > 0)]
 
     return frame[["listing_id", "snapshot_date", "price", *features]].drop_duplicates(
@@ -49,6 +52,7 @@ def prepare_listings(frame):
 
 def load_listings():
     load_dotenv(".env", override=False)
+
     client = boto3.client(
         "s3",
         endpoint_url=os.getenv("S3_ENDPOINT_URL", "https://storage.yandexcloud.net"),
@@ -59,6 +63,7 @@ def load_listings():
         Bucket=os.getenv("S3_BUCKET", "mlops26-course-bucket"),
         Key=os.getenv("S3_KEY", "prepared/listings.csv"),
     )
+
     with closing(response["Body"]) as stream:
         return prepare_listings(pd.read_csv(stream, dtype=str))
 
@@ -75,6 +80,7 @@ def split_listings(frame):
     if history.empty:
         splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=SEED)
         train, test = next(splitter.split(frame, groups=frame.listing_id))
+
         return frame.iloc[train].copy(), frame.iloc[test].copy()
 
     current_ids = set(current.listing_id)
@@ -83,11 +89,13 @@ def split_listings(frame):
 
     reserve = min(math.ceil(0.2 * len(returning)), history.listing_id.nunique() - 1)
     rng = np.random.default_rng(SEED)
+
     held_out = current_ids - previous_ids
     held_out.update(rng.choice(returning, size=reserve, replace=False))
 
     train = history[~history.listing_id.isin(held_out)]
     test = current[current.listing_id.isin(held_out)]
+
     if train.empty or test.empty:
         raise ValueError("Недостаточно независимых объявлений для проверки на последнем снимке")
 

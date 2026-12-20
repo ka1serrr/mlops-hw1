@@ -18,6 +18,7 @@ def save_model(model, path):
     try:
         with temp:
             pickle.dump(model, temp, protocol=pickle.HIGHEST_PROTOCOL)
+
         temp_path.replace(path)
     finally:
         temp_path.unlink(missing_ok=True)
